@@ -1,0 +1,35 @@
+% --- Phase A [t=1..72] : go north, y: 1 → ~8.1 (o 2 kroky více)
+elseif t <= 72
+    public_vars.motion_vector = [1, 1];
+
+% --- Phase B [t=73..75]: spin right (east), stále 3 kroky
+elseif t <= 75
+    public_vars.motion_vector = [-0.5, 0.5];
+
+% --- Phase C [t=76..118]: go east, o 2 kroky méně (kompenzace driftu doprava)
+elseif t <= 118
+    public_vars.motion_vector = [1, 1];
+
+% --- Phase D [t=119..121]: spin right (south)
+elseif t <= 121
+    public_vars.motion_vector = [-0.5, 0.5];
+
+% --- Phase E [t=122..180]: go south, o 4 kroky méně (robot už je níže)
+elseif t <= 180
+    public_vars.motion_vector = [1, 1];
+
+% --- Phase F [t=181..183]: spin left (east)
+elseif t <= 183
+    public_vars.motion_vector = [0.5, -0.5];
+
+% --- Phase G [t=184..205]: go east, o několik kroků méně
+elseif t <= 205
+    public_vars.motion_vector = [1, 1];
+
+% --- Phase H [t=206..208]: spin left (north)
+elseif t <= 208
+    public_vars.motion_vector = [0.5, -0.5];
+
+% --- Phase I [t=209..270]: go north (kratší, protože startujeme výše)
+elseif t <= 270
+    public_vars.motion_vector = [1, 1];
