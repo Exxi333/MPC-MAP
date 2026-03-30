@@ -1,25 +1,9 @@
 function [public_vars] = student_workspace(read_only_vars, public_vars)
-%STUDENT_WORKSPACE  Week 2 – Uncertainty
-%
-%  Phase 1 (counter 1..N_SAMPLES):
-%    Robot is held still; LiDAR and GNSS measurements are accumulated.
-%    After N_SAMPLES steps the sensor analysis (Tasks 2-4) is triggered once.
-%
-%  Phase 2 (counter > N_SAMPLES):
-%    Normal simulation loop: particle filter, Kalman filter, pose estimation,
-%    path planning, and motion control.  For the indoor_1 map (Task 5) the
-%    blind dead-reckoning sequence defined in plan_motion.m takes over.
 
-% ---------------------------------------------------------------------------
-% Persistent storage for sensor data and a "done" flag
-% ---------------------------------------------------------------------------
 persistent lidar_history gnss_history analysis_done
 
 N_SAMPLES = 150;   % number of static measurement frames to collect
 
-% ---------------------------------------------------------------------------
-% Initialisation (first iteration only)
-% ---------------------------------------------------------------------------
 if read_only_vars.counter == 1
     lidar_history  = zeros(0, 8);
     gnss_history   = zeros(0, 2);
@@ -76,7 +60,7 @@ public_vars.path = plan_path(read_only_vars, public_vars);
 % 13. Plan next motion command
 %     For the indoor_1 map (10 m wide arena) the dead-reckoning sequence in
 %     plan_motion.m is activated.  For other maps the robot stays still so
-%     that results from the data-collection phase remain the focus.
+%     that results from the data-collection phase stay the focus.
 map_width = read_only_vars.map.limits(3) - read_only_vars.map.limits(1);
 if abs(map_width - 10) < 0.1   % indoor_1 / indoor_2 / indoor_3 → navigate
     public_vars = plan_motion(read_only_vars, public_vars);
@@ -92,10 +76,6 @@ end  % student_workspace
 %  Implements Tasks 2, 3, and 4.
 % ===========================================================================
 function sensor_analysis(lidar_data, gnss_data)
-%SENSOR_ANALYSIS  Compute sensor statistics and generate plots.
-%
-%  lidar_data  – N×8 matrix of LiDAR distance measurements (metres)
-%  gnss_data   – M×2 matrix of GNSS position measurements (metres)
 
 fprintf('\n===== SENSOR ANALYSIS (Tasks 2-4) =====\n\n');
 
@@ -142,7 +122,6 @@ else
 end
 
 % ---- Task 4 — normal PDF -------------------------------------------------
-% norm_pdf is defined in algorithms/norm_pdf.m and is on the MATLAB path.
 
 x_lidar = linspace(-5*max(lidar_sigma), 5*max(lidar_sigma), 500);
 x_gnss  = linspace(-5*max([gnss_sigma, 0.01]), 5*max([gnss_sigma, 0.01]), 500);
