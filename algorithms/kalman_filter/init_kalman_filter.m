@@ -1,12 +1,20 @@
 function [public_vars] = init_kalman_filter(read_only_vars, public_vars)
-%INIT_KALMAN_FILTER Summary of this function goes here
 
-public_vars.kf.C = [];
-public_vars.kf.R = [];
-public_vars.kf.Q = [];
+% Measurement matrix: GNSS observes x and y only
+public_vars.kf.C = [1 0 0;
+                    0 1 0];
 
-public_vars.mu = [];
+% Q: measurement noise covariance — filled after GNSS calibration in student_workspace
+public_vars.kf.Q = eye(2);
+
+% R: process noise covariance (tuned; see report)
+public_vars.kf.R = diag([0.01, 0.01, 0.005]);
+
+public_vars.mu    = [];
 public_vars.sigma = [];
 
-end
+% Flag: 0 = collecting GNSS samples, 1 = EKF running
+public_vars.kf_ready    = 0;
+public_vars.gnss_samples = [];
 
+end
