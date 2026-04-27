@@ -1,0 +1,145 @@
+function [path] = astar(read_only_vars, public_vars)
+
+grid    = read_only_vars.discrete_map.map;
+step    = read_only_vars.map.discretization_step;
+limits  = read_only_vars.map.limits;
+goal_xy = read_only_vars.map.goal;
+
+[nrows, ncols] = size(grid);
+
+% 1. Hard clearance — small enough to keep all corridors open
+clearance_cells = max(1, ceil(0.05 / step));   % 2 cells = 0.4 m
+grid_dilated    = dilate_obstacles(grid, clearance_cells);
+
+% 2. Soft cost map — penalises proximity to walls so A* prefers corridor centres.
+%    Each free cell gets a cost proportional to how close it is to an obstacle.
+influence_cells = 8;                           % influence radius (1.6 m)
+[Y, X]          = meshgrid(-influence_cells:influence_cells, ...
+                            -influence_cells:influence_cells);
+cost_kernel     = max(0, influence_cells - sqrt(X.^2 + Y.^2));
+wall_cost       = conv2(double(grid), cost_kernel, 'same');
+wall_cost_weight = 0.95;                        % tune: higher → hug centre more
+
+% 3. Start / goal cells
+pose = public_vars.estimated_pose;
+if isempty(pose) || any(isnan(pose))
+    pose = [limits(1) + step, limits(2) + step, 0];
+end
+
+sc = min(ncols, max(1, floor((pose(1)    - limits(1)) / step) + 1));
+sr = min(nrows, max(1, floor((pose(2)    - limits(2)) / step) + 1));
+gc = min(ncols, max(1, floor((goal_xy(1) - limits(1)) / step) + 1));
+gr = min(nrows, max(1, floor((goal_xy(2) - limits(2)) / step) + 1));
+
+grid_dilated(sr, sc) = 0;   % force start free
+grid_dilated(gr, gc) = 0;   % force goal  free
+
+start_idx = (sr - 1) * ncols + sc;
+goal_idx  = (gr - 1) * ncols + gc;
+
+if start_idx == goal_idx
+    path = [];
+    return;
+end
+
+N = nrows * ncols;
+
+% 4. A* with soft wall cost
+g_cost   = inf(N, 1);
+parent   = zeros(N, 1);
+in_close = false(N, 1);
+in_open  = false(N, 1);
+
+g_cost(start_idx)  = 0;
+in_open(start_idx) = true;
+
+h0       = sqrt((sr - gr)^2 + (sc - gc)^2);
+open_f   = h0;
+open_idx = start_idx;
+
+found = false;
+
+while ~isempty(open_idx)
+    [~, best] = min(open_f);
+    cur       = open_idx(best);
+    open_f(best)   = [];
+    open_idx(best) = [];
+
+    if cur == goal_idx
+        found = true;
+        break;
+    end
+
+    in_close(cur) = true;
+    in_open(cur)  = false;
+
+    cr = floor((cur - 1) / ncols) + 1;
+    cc = mod(cur - 1, ncols) + 1;
+
+    for dr = -1:1
+        for dc = -1:1
+            if dr == 0 && dc == 0, continue; end
+            nr = cr + dr;
+            nc = cc + dc;
+            if nr < 1 || nr > nrows || nc < 1 || nc > ncols, continue; end
+            if grid_dilated(nr, nc), continue; end
+
+            nb    = (nr - 1) * ncols + nc;
+            if in_close(nb), continue; end
+
+            % Edge cost = geometric distance + proximity-to-wall penalty
+            edge  = sqrt(dr^2 + dc^2) + wall_cost_weight * wall_cost(nr, nc);
+            new_g = g_cost(cur) + edge;
+
+            if new_g < g_cost(nb)
+                g_cost(nb) = new_g;
+                parent(nb) = cur;
+                h = sqrt((nr - gr)^2 + (nc - gc)^2);
+                f = new_g + h;
+                if ~in_open(nb)
+                    in_open(nb)     = true;
+                    open_idx(end+1) = nb; %#ok<AGROW>
+                    open_f(end+1)   = f;  %#ok<AGROW>
+                else
+                    open_f(open_idx == nb) = f;
+                end
+            end
+        end
+    end
+end
+
+if ~found
+    fprintf('[astar] No path found.\n');
+    path = [];
+    return;
+end
+
+% 5. Reconstruct
+chain = zeros(N, 1);
+n     = 0;
+cur   = goal_idx;
+while cur ~= 0
+    n = n + 1;
+    chain(n) = cur;
+    if cur == start_idx, break; end
+    cur = parent(cur);
+    if n > N, break; end
+end
+
+path = zeros(n, 2);
+for k = 1:n
+    idx       = chain(n - k + 1);
+    r         = floor((idx - 1) / ncols) + 1;
+    c         = mod(idx - 1, ncols) + 1;
+    path(k,1) = limits(1) + (c - 0.5) * step;
+    path(k,2) = limits(2) + (r - 0.5) * step;
+end
+
+end
+
+
+function dilated = dilate_obstacles(grid, radius)
+[Y, X]  = meshgrid(-radius:radius, -radius:radius);
+kernel  = double((X.^2 + Y.^2) <= radius^2);
+dilated = conv2(double(grid), kernel, 'same') > 0;
+end

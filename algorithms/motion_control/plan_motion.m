@@ -1,7 +1,7 @@
 function [public_vars] = plan_motion(read_only_vars, public_vars)
 
-L_d          = 2.0;
-V_nominal    = 0.7;
+L_d          = 0.6;
+V_nominal    = 0.6;
 V_min        = 0.2;
 d_interwheel = read_only_vars.agent_drive.interwheel_dist;
 V_max        = read_only_vars.agent_drive.max_vel;
@@ -14,7 +14,7 @@ end
 
 pose = public_vars.estimated_pose;
 if isempty(pose) || any(isnan(pose))
-    public_vars.motion_vector = [0.3, 0.3];
+    public_vars.motion_vector = [0, 0];
     return
 end
 
