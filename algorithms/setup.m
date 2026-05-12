@@ -1,2 +1,2 @@
-map_name       = 'maps/indoor_2.txt';
+map_name       = 'maps/indoor_1.txt';
 start_position = [1, 1, pi/2];
