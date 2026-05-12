@@ -1,7 +1,13 @@
 function [public_vars] = plan_motion(read_only_vars, public_vars)
 
-L_d          = 0.6;
-V_nominal    = 0.6;
+% L_d: outdoor 1.5 m (> GNSS noise, prevents micro-corrections);
+%      indoor  0.5 m (narrow corridors need tighter tracking).
+if isfield(public_vars, 'L_d') && ~isnan(public_vars.L_d) && public_vars.L_d > 0
+    L_d = public_vars.L_d;
+else
+    L_d = 1.5;
+end
+V_nominal    = 0.85;
 V_min        = 0.2;
 d_interwheel = read_only_vars.agent_drive.interwheel_dist;
 V_max        = read_only_vars.agent_drive.max_vel;
@@ -35,7 +41,7 @@ for k = idx:n_wp
 end
 public_vars.pp_target_idx = target_idx;
 
-if norm(path(n_wp,:) - [x y]) < 0.5
+if norm(path(n_wp,:) - [x y]) < 0.15
     public_vars.motion_vector = [0, 0];
     return
 end
@@ -47,7 +53,9 @@ alpha = angle_wrap(atan2(dy, dx) - theta);
 kappa = 2 * sin(alpha) / max(norm([dx dy]), 0.1);
 kappa = max(min(kappa, 2.0), -2.0);
 
-V     = max(V_min, V_nominal * cos(alpha)^2);
+% Slow down more aggressively in sharp turns to prevent overshooting
+V = max(V_min, V_nominal * max(0, cos(alpha))^1.5);
+
 omega = V * kappa;
 vR    = V + omega * d_interwheel / 2;
 vL    = V - omega * d_interwheel / 2;
