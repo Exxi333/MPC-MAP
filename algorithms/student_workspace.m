@@ -536,8 +536,8 @@ if ~isempty(read_only_vars.lidar_distances) && ...
     ld           = read_only_vars.lidar_distances;
     min_ld_front = min(ld([1, 2, 8]));
     min_ld_all   = min(ld);
-    DANGER  = 0.30;
-    CAUTION = 0.70;
+    DANGER  = 0.20;
+    CAUTION = 0.50;
 
     if min_ld_front < DANGER
         % Map-probe 3 rays ahead: if all free but LIDAR says wall → odom drifted.
