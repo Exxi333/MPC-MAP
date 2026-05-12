@@ -53,7 +53,7 @@ alpha = angle_wrap(atan2(dy, dx) - theta);
 kappa = 2 * sin(alpha) / max(norm([dx dy]), 0.1);
 kappa = max(min(kappa, 2.0), -2.0);
 
-% Slow down more aggressively in sharp turns to prevent overshooting
+% Slow down in sharp turns
 V = max(V_min, V_nominal * max(0, cos(alpha))^1.5);
 
 omega = V * kappa;

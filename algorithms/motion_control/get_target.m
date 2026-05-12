@@ -11,8 +11,8 @@ n   = size(path, 1);
 
 for k = 1:n
     if norm(path(k,:) - pos) >= L_d
-        target = path(k,:);
-        return;
+       target = path(k,:);
+       return;
     end
 end
 
