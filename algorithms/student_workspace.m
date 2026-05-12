@@ -393,8 +393,8 @@ end
 if ~isempty(read_only_vars.lidar_distances) && ...
         public_vars.backup_counter == 0 && public_vars.rotate_counter == 0
     min_ld  = min(read_only_vars.lidar_distances);
-    DANGER  = 0.30;   % m — start backup+rotate escape
-    CAUTION = 0.70;   % m — proportional speed reduction
+    DANGER  = 0.20;   % m — start backup+rotate escape
+    CAUTION = 0.50;   % m — proportional speed reduction
     if min_ld < DANGER
         public_vars.motion_vector  = [-0.3, -0.3];
         public_vars.backup_counter = 19;
