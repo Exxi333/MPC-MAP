@@ -15,11 +15,8 @@ cost_kernel      = max(0, influence_cells - sqrt(X.^2 + Y.^2));
 wall_cost        = conv2(double(grid), cost_kernel, 'same');
 wall_cost_weight = 0.9;
 
-% Start pose: use the stored position from t=0
-pose = public_vars.start_pose;
-if isempty(pose) || any(isnan(pose))
-    pose = public_vars.estimated_pose;
-end
+% Start from current estimated pose (robot has moved during localisation)
+pose = public_vars.estimated_pose;
 if isempty(pose) || any(isnan(pose))
     pose = [limits(1) + step, limits(2) + step, 0];
 end
