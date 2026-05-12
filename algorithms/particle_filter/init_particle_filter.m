@@ -6,7 +6,7 @@ limits = read_only_vars.map.limits;
 % Initialize particles around known start pose (from MoCap) with small spread.
 % This ensures the particle cloud centroid starts at the robot's true position,
 % so any simulator visualization based on particle mean is correct from the start.
-mocap = read_only_vars.mocap_pose;
+mocap = [];
 if ~isempty(mocap) && ~any(isnan(mocap))
     cx = mocap(1);  cy = mocap(2);  ct = mocap(3);
     sigma_pos = 0.3;   % positional spread (m)
